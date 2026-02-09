@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Diàlegs al mercat</title>
+    <style>
+        :root {
+            --bg-color: #fdfdfd;
+            --primary-orange: #ff8c00;
+            --primary-green: #4caf50;
+            --primary-red: #e74c3c;
+            --text-dark: #2c3e50;
+            --card-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+            padding: 20px;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            flex-grow: 1;
+        }
+
+        .active { display: flex; }
+
+        /* Pantalla d'entrada */
+        #welcome-screen {
+            justify-content: center;
+            background: linear-gradient(135deg, #ff8c00 0%, #ffbb33 100%);
+            color: white;
+        }
+
+        h1 { font-size: 2.5rem; margin-bottom: 1rem; text-shadow: 1px 1px 3px rgba(0,0,0,0.2); }
+
+        /* Barra de progrés */
+        .progress-container {
+            width: 100%;
+            height: 12px;
+            background-color: #eee;
+            border-radius: 6px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            height: 100%;
+            background-color: var(--primary-green);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        /* Preguntes */
+        .question-card {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 25px;
+            min-height: 60px;
+            color: var(--text-dark);
+        }
+
+        /* Botons d'opció per a mòbil */
+        .option-btn {
+            width: 100%;
+            padding: 18px;
+            margin-bottom: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .option-btn:active { transform: scale(0.98); }
+
+        .correct { background-color: var(--primary-green) !important; color: white; border-color: var(--primary-green); }
+        .wrong { background-color: var(--primary-red) !important; color: white; border-color: var(--primary-red); }
+
+        /* Botó principal */
+        .main-btn {
+            background-color: white;
+            color: var(--primary-orange);
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 30px;
+            box-shadow: var(--card-shadow);
+            margin-top: 20px;
+        }
+
+        .restart-btn {
+            background-color: var(--primary-orange);
+            color: white;
+            margin-top: 30px;
+        }
+
+        .stats-box {
+            font-size: 1.2rem;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 15px;
+            background: #f9f9f9;
+            width: 80%;
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="welcome-screen" class="screen active">
+        <h1>Diàlegs al mercat</h1>
+        <p>Practica el que hem après sobre com parlar amb els venedors!</p>
+        <button class="main-btn" onclick="startGame()">Comença el joc</button>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+        <div class="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+        <div id="counter" style="font-size: 0.9rem; color: #666;">Pregunta 1 de 20</div>
+        
+        <div class="question-card">
+            <div id="question-text" class="question-text"></div>
+            <div id="options-container"></div>
+        </div>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <h1>Molt bé!</h1>
+        <div class="stats-box">
+            <p style="color: green;">Encerts: <span id="final-correct">0</span></p>
+            <p style="color: red;">Errors: <span id="final-wrong">0</span></p>
+        </div>
+        <button class="main-btn restart-btn" onclick="resetGame()">Tornar a començar</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "Què diem per saludar amb educació al matí?", a: ["Adéu", "Bon dia", "Quant és?"], c: 1 },
+        { q: "Quina frase fa servir el venedor per preguntar-te què vols?", a: ["Posa'm un quilo", "Què et poso?", "Són 3 euros"], c: 1 },
+        { q: "Si vols taronges, com ho demanes correctament?", a: ["Vull taronges", "Adéu taronges", "Gràcies taronges"], c: 0 },
+        { q: "Com demanes el preu d'un producte?", a: ["Què vols?", "Alguna cosa més?", "Quant costa?"], c: 2 },
+        { q: "Si el venedor et pregunta: 'Alguna cosa més?', i ja has acabat, què dius?", a: ["Sí, vull pa", "No, res més, gràcies", "Un quilo"], c: 1 },
+        { q: "Vols comprar pomes. Quina quantitat és correcta?", a: ["Un litre de pomes", "Un quilo de pomes", "Un grapat de pomes"], c: 1 },
+        { q: "Com demanes una petita quantitat de nous?", a: ["Posa'm un quilo de nous", "Posa'm un litre de nous", "Posa'm un grapat de nous"], c: 2 },
+        { q: "Què dius per ser educat quan et donen el canvi o el producte?", a: ["Si us plau", "Gràcies", "Bon dia"], c: 1 },
+        { q: "Com preguntes si tenen mandarines?", a: ["Vull mandarines", "Tens mandarines?", "Són mandarines?"], c: 1 },
+        { q: "Si vols una ampolla d'aigua, demanes...", a: ["Un quilo d'aigua", "Un litre d'aigua", "Una mica d'aigua"], c: 1 },
+        { q: "Què respon el venedor si no té el que demanes?", a: ["Sí, en tinc", "No, avui no en tinc", "Són 5 euros"], c: 1 },
+        { q: "Com demanes el pa de forma educada?", a: ["Pa!", "Vull pa, si us plau", "Gràcies pa"], c: 1 },
+        { q: "Si vols comprar formatge però no gaire, què dius?", a: ["Vull un quilo", "Vull una mica de formatge", "Vull un paquet"], c: 1 },
+        { q: "Quan vols saber el total de la compra, dius:", a: ["Quant és?", "Què vols?", "Hola"], c: 0 },
+        { q: "Què dius per acomiadar-te de la parada?", a: ["Si us plau", "Adéu, a reveure", "Bon dia"], c: 1 },
+        { q: "On comprem les pomes i els tomàquets?", a: ["A la peixateria", "A la fruiteria i verduleria", "Al forn"], c: 1 },
+        { q: "Si el venedor diu: 'Què vols?', tu respons:", a: ["Vull un grapat de cireres", "Què et poso?", "Són 2 euros"], c: 0 },
+        { q: "Quina d'aquestes frases serveix per demanar una quantitat?", a: ["Posa'm mig quilo", "Bon dia", "Gràcies"], c: 0 },
+        { q: "Si vols saber si el pa és del dia, preguntes:", a: ["Tens pa?", "Quant costa?", "Alguna cosa més?"], c: 0 },
+        { q: "Abans de demanar un producte, és millor dir:", a: ["Paga'm", "Si us plau", "Dóna'm"], c: 1 }
+    ];
+
+    let currentQuestion = 0;
+    let correctCount = 0;
+    let wrongCount = 0;
+    let canClick = true;
+
+    function startGame() {
+        showScreen('quiz-screen');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        canClick = true;
+        const qData = questions[currentQuestion];
+        document.getElementById('counter').innerText = `Pregunta ${currentQuestion + 1} de ${questions.length}`;
+        document.getElementById('question-text').innerText = qData.q;
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+
+        qData.a.forEach((option, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = option;
+            btn.onclick = () => checkAnswer(index);
+            container.appendChild(btn);
+        });
+
+        const progress = ((currentQuestion) / questions.length) * 100;
+        document.getElementById('progress-bar').style.width = progress + '%';
+    }
+
+    function checkAnswer(index) {
+        if (!canClick) return;
+        canClick = false;
+
+        const correctIndex = questions[currentQuestion].c;
+        const buttons = document.getElementsByClassName('option-btn');
+
+        if (index === correctIndex) {
+            buttons[index].classList.add('correct');
+            correctCount++;
+        } else {
+            buttons[index].classList.add('wrong');
+            buttons[correctIndex].classList.add('correct');
+            wrongCount++;
+        }
+
+        setTimeout(() => {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+            } else {
+                showFinalResults();
+            }
+        }, 1500);
+    }
+
+    function showFinalResults() {
+        document.getElementById('progress-bar').style.width = '100%';
+        showScreen('result-screen');
+        document.getElementById('final-correct').innerText = correctCount;
+        document.getElementById('final-wrong').innerText = wrongCount;
+    }
+
+    function resetGame() {
+        currentQuestion = 0;
+        correctCount = 0;
+        wrongCount = 0;
+        showScreen('welcome-screen');
+    }
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+</script>
+
+</body>
+</html>
